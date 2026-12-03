@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Keuangan · tahap 4e JUAI</title>
+<title>Dashboard Keuangan · tahap 4f JUAI</title>
 <style>
 :root{--lily:#FAF7F2;--lw:#F5EFE6;--lem:#FDE74C;--lems:#FFF3A3;--lemp:#FFFBD6;--sky:#87CEEB;--skyl:#BFE3F5;--sea:#2E86AB;--deep:#14506B;--ink:#1F2D3A;--mut:#5b6f7d;--bad:#B5483A;--ok:#2E9E6B}
 *{box-sizing:border-box}
@@ -105,6 +105,7 @@ body.hide .amt .a2{opacity:1;filter:none;transform:none}
 .dh:first-child{padding-top:4px}
 .dh b{display:block;font-size:15.5px;color:var(--deep)}
 .dt{text-align:right;font-weight:700;line-height:1.3}.dt i{display:block;font-style:normal;color:#2E86AB;font-size:12.5px}
+.live i.ping{animation:pgk .7s ease-out}@keyframes pgk{40%{transform:scale(2);opacity:.45}}
 </style></head><body>
 <header class="top"><svg class="scene" viewBox="0 0 800 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs><rect width="800" height="220" fill="url(#sg)"/><g id="sr" fill="#fff"></g><g id="sn" style="transform:translate(var(--sx),var(--sy))"><circle r="22" style="fill:var(--sun)"/></g><g id="mn"></g><g id="cl"></g><g id="rn"></g><path d="M0 165Q120 115 260 155T520 145T800 135V220H0Z" style="fill:var(--h1)"/><path d="M0 188Q160 148 320 183T640 172T800 178V220H0Z" style="fill:var(--h2)"/><path d="M0 210Q200 180 400 205T800 200V220H0Z" style="fill:var(--h3)"/></svg><div class="wrap">
 <div class="r1"><nav class="bc">Ringkasan <i>›</i> <b>Dashboard Keuangan</b></nav>
@@ -128,15 +129,42 @@ function jam(){var d=new Date(),h=d.getHours(),z=function(n){return('0'+n).slice
  $('ck').textContent=z(h)+':'+z(d.getMinutes())+':'+z(d.getSeconds());
  var w=h<11?'pagi':h<15?'siang':h<18?'sore':'malam';document.body.dataset.w=w;$('gr').textContent='Selamat '+w+(D&&D.panggilan?', '+D.panggilan:'')}
 setInterval(jam,1000);jam();
-function muat(){$('st').textContent='Memuat…';if(D)$('app').classList.add('busy');
+var SEDANG=0,TUNDA=null,TIK=0,CK='jy_d:'+TOKEN.slice(0,10)+':',POLL=+P.get('poll')||15000;
+function ckey(b,k){return CK+(b||'')+'|'+(k||'')}
+function bacaC(b,k){try{return JSON.parse(localStorage.getItem(ckey(b,k))||'null')}catch(e){return null}}
+function simpanC(d,b0,k0){try{var j=JSON.stringify(d);localStorage.setItem(ckey(b0,k0),j);localStorage.setItem(ckey(d.buku,d.key),j)}catch(e){}}
+function ymNow(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)}
+function inti(d){var o={};for(var k in d)if(k!=='diperbarui'&&k!=='v')o[k]=d[k];return JSON.stringify(o)}
+function sedangMengetik(){var a=document.activeElement;return !!a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)}
+function kedip(){var i=document.querySelector('.live i');if(!i)return;i.classList.remove('ping');void i.offsetWidth;i.classList.add('ping')}
+function muat(diam){
  if(API.indexOf('GANTI')>=0){$('st').textContent='URL web app belum diisi (variabel API).';return}
  if(!TOKEN){$('st').textContent='Link tidak lengkap: buka lewat tombol Dashboard di bot.';return}
- fetch(API+'?api=1&k='+encodeURIComponent(TOKEN)+'&b='+encodeURIComponent(st.buku||'')+'&key='+encodeURIComponent(st.key||'')).then(function(r){return r.text()}).then(function(t){try{return JSON.parse(t)}catch(x){throw new Error('Server tidak membalas JSON. Cek akses web app = Siapa saja dan sudah Versi baru.')}}).then(function(d){if(d.error){$('st').textContent='Gagal: '+d.error;$('app').classList.remove('busy');return}tampil(d)}).catch(function(e){$('app').classList.remove('busy');$('st').textContent='Gagal memuat: '+(e&&e.message||e)})}
-function tampil(d){D=d;st.buku=d.buku;st.key=d.key;$('app').classList.remove('busy');
- $('st').textContent='Diperbarui '+d.diperbarui+'.';
+ if(SEDANG&&diam)return;
+ var c=null;
+ if(!diam){c=bacaC(st.buku,st.key);if(c&&(st.key||c.key===ymNow())){tampil(c);$('st').textContent='Menyegarkan…'}else{c=null;$('st').textContent='Memuat…';if(D)$('app').classList.add('busy')}}
+ SEDANG=1;var b0=st.buku,k0=st.key;
+ fetch(API+'?api=1&k='+encodeURIComponent(TOKEN)+'&b='+encodeURIComponent(b0||'')+'&key='+encodeURIComponent(k0||'')).then(function(r){return r.text()}).then(function(t){try{return JSON.parse(t)}catch(x){throw new Error('Server tidak membalas JSON. Cek akses web app = Siapa saja dan sudah Versi baru.')}}).then(function(d){
+  SEDANG=0;if(d.error){$('st').textContent='Gagal: '+d.error;$('app').classList.remove('busy');return}
+  simpanC(d,b0,k0);kedip();
+  var beda=!D||inti(D)!==inti(d);
+  if(diam&&sedangMengetik()&&D){if(beda)TUNDA=d;return}
+  if(diam&&D&&!beda){D.v=d.v;return}
+  tampil(d);if(diam&&beda)toast('Data baru masuk')
+ }).catch(function(e){SEDANG=0;$('app').classList.remove('busy');if(!diam||!D)$('st').textContent='Gagal memuat: '+(e&&e.message||e)})}
+function tampil(d){D=d;TUNDA=null;st.buku=d.buku;st.key=d.key;$('app').classList.remove('busy');
+ $('st').textContent='Diperbarui '+d.diperbarui+(d.v?' · live':'')+'.';
  $('bk').innerHTML=d.bukuList.map(function(b){return '<button class="pill'+(b===d.buku?' on':'')+'" data-b="'+esc(b)+'">'+esc(b)+'</button>'}).join(' ');
  $('bl').innerHTML=d.bulanList.map(function(m){return '<option value="'+m.key+'"'+(m.key===d.key?' selected':'')+'>'+esc(m.label)+'</option>'}).join('');
  jam();render()}
+function cekBaru(){
+ if(document.hidden||SEDANG||!D||!TOKEN||API.indexOf('GANTI')>=0)return;
+ if(TUNDA&&!sedangMengetik()){var t=TUNDA;TUNDA=null;tampil(t);toast('Data baru masuk');return}
+ if(!D.v){TIK++;if(TIK%4===0)muat(true);return}
+ fetch(API+'?api=1&ping=1&k='+encodeURIComponent(TOKEN)).then(function(r){return r.json()}).then(function(j){if(!j||!j.v)return;kedip();if(D&&j.v!==D.v)muat(true)}).catch(function(){})}
+setInterval(cekBaru,POLL);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)cekBaru()});
+addEventListener('online',function(){muat(true)});
 function turunan(d){var f=d.f,n=new Date(),ini=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)===d.key,hr=Math.max(ini?n.getDate():d.hariDalamBulan,1),mx=null;
  d.harian.forEach(function(h){if(!mx||h[2]>mx[2])mx=h});
  var avg=f.pengeluaran/hr;return{avg:avg,proy:ini?avg*d.hariDalamBulan:f.pengeluaran,hari:mx&&mx[2]?mx:null,tabung:f.pemasukan?Math.round(f.selisih*100/f.pemasukan):0,ini:ini}}
